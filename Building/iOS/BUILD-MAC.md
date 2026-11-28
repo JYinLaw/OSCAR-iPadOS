@@ -91,6 +91,26 @@ You can also open `build-ipados/OSCAR.xcodeproj` in Xcode, pick your Apple ID te
 Signing & Capabilities and press Run with the iPad plugged in. That installs it directly
 (also valid for 7 days with a free Apple ID), and lets you see crash logs in Xcode.
 
+### Rebuilding after a patch update
+
+If you already built once and are given a new `oscar-ipados-kit.zip`, you do **not** need
+to delete Qt or re-clone everything. On the Mac:
+
+```sh
+cd ~/Downloads
+rm -rf oscar-ipados-kit
+# unzip the new oscar-ipados-kit.zip here (keep your existing OSCAR-code if you like:
+# you can instead copy just oscar-ipados.patch, build-ipados.sh and BUILD-MAC.md
+# into the existing oscar-ipados-kit folder, overwriting those three files)
+cd oscar-ipados-kit
+bash build-ipados.sh
+```
+
+The script finds an existing `OSCAR-code` checkout, resets it to official v2.1.1, applies
+the new patch, and rebuilds. Qt in `~/Qt-oscar` is reused. The new IPA lands on the
+Desktop as before. Reinstall it with the **same Bundle ID** (or replace the guest app in
+LiveContainer) so your data is kept.
+
 ## 3. Sideload with Sideloadly
 
 1. Plug the iPad into the Mac with a USB-C cable, unlock it and tap **Trust**.
@@ -116,20 +136,37 @@ Apple ID can also have only 3 sideloaded apps active on a device at a time.
 folder is created automatically: in the Files app it is **On My iPad > OSCAR > OSCAR_Data**.
 Create a profile as on the Mac.
 
+**If OSCAR is running inside LiveContainer:** long-press the OSCAR card in LiveContainer,
+tap Settings, and turn on **Fix File Picker** (under Fixes). Leave **Fix File Picker
+(legacy)** off: the legacy option is for single files and can fail or crash when you
+pick a folder, which is what the SD card import does. Then fully close LiveContainer
+from the app switcher and reopen OSCAR. Without this, Open in the file picker can do
+nothing at all.
+
 **Importing from the CPAP SD card** (needs a USB-C SD card reader):
 
 1. Put the CPAP's SD card in the reader and plug it into the iPad.
 2. In OSCAR use the CPAP import button on the Welcome page, or Data > Import CPAP Card
-   Data. The iPadOS file picker opens. (If OSCAR finds a card folder you copied in with
-   the Files app, it offers that first; tap **Specify** to use the picker instead.)
-3. In the picker, tap the card under Locations (often "NO NAME" or "Untitled") and tap
-   **Open** with the card's **top folder** selected (the one containing `DATALOG` and
-   `STR.edf` for ResMed), not a folder inside it.
+   Data. The iPadOS file picker opens after a short reminder. (If OSCAR finds a card
+   folder you copied in with the Files app, it offers that first; tap **Specify** to
+   use the picker instead.)
+3. In the picker, go back until you see the card itself under Locations (often
+   **NO NAME** or **Untitled**). Tap the card **once to highlight it** — do not open
+   it — then tap **Open**. The folder you want is the one that contains `DATALOG` and
+   `STR.edf` (ResMed), not a folder inside it. If you have already gone inside the card
+   and Open does nothing, that is expected: tap the back arrow, highlight the card, and
+   tap Open again.
 4. OSCAR copies the card into **On My iPad > OSCAR > SD Card Imports** (later imports
    only copy new or changed files) and imports from that copy.
 
-Alternative without the picker: in the Files app copy the whole card into
-**On My iPad > OSCAR** (any folder name). OSCAR's Import button finds it automatically.
+Alternative without the picker: in the Files app copy the whole card (the folder that
+contains `DATALOG` and `STR.edf`) into any of:
+
+- **On My iPad > OSCAR > SD Card Imports**
+- **On My iPad > OSCAR > OSCAR_Data > SD Card Imports**
+- **On My iPad > OSCAR** (any folder name)
+
+Then use Import in OSCAR; it will find a folder that looks like a card automatically.
 
 **Bringing your existing OSCAR history from the Mac:** OSCAR 2 keeps everything in its data
 folder (`~/Documents/OSCAR_Data` on the Mac, with `oscar.db` inside). Quit OSCAR on the iPad
@@ -160,9 +197,10 @@ you tap its icon again.
     sandbox path changes on each Sideloadly reinstall; no data-folder or 1.x-migration
     prompts at startup;
   - SD card import through `UIDocumentPickerViewController` (folder mode, security-scoped
-    access, copy into `Documents/SD Card Imports`, skipping unchanged files and hidden
-    system folders); card auto-detection scans the Documents folder instead of mounted
-    volumes;
+    access, NSFileCoordinator copy into `Documents/SD Card Imports`, skipping unchanged
+    files and hidden system folders); card auto-detection scans Documents, Documents/SD
+    Card Imports and Documents/OSCAR_Data/SD Card Imports for folders that look like a
+    card (DATALOG, STR.edf, Identification.json);
   - share sheet for CSV exports; file picker for oximetry files;
   - "please reopen OSCAR" instead of self-restart (`QProcess` does not exist on iOS);
   - touch pass: finger-sized scroll bars, menu rows, check boxes and buttons, kinetic
@@ -181,9 +219,8 @@ on Linux/macOS (without the UIKit parts), which is how the patch was compile-tes
 
 ## 6. Known limitations
 
-- **Not tested on a real iPad yet.** The shared code was compiled and started on Linux in
-  mobile-simulation mode; the UIKit file (`mobile/oscarmobile_ios.mm`) and the iOS link
-  are first compiled on your Mac. Expect possible small fixes on the first build.
+- Running inside LiveContainer needs **Fix File Picker** turned on for OSCAR (see above).
+  The legacy file-picker fix should stay off.
 - It is the desktop interface, scaled for touch, not a redesigned tablet app. It is best
   in landscape on an 11" or 13" iPad; small controls (date pickers, splitters, the
   graph "pin" icons) can be fiddly by finger. A keyboard/trackpad helps.

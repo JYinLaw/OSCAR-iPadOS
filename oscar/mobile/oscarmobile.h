@@ -35,9 +35,12 @@ QString resolveDataFolder(const QString &recorded);
 //! Where SD card folders picked with the document picker are copied: <Documents>/SD Card Imports
 QString importsFolder();
 
-//! Folders that may hold CPAP card data: the Documents folder itself and every folder
-//! directly inside it (e.g. an SD card copied over in the Files app). The OSCAR data
-//! folder and earlier picker copies are excluded. Used in place of mounted-volume detection.
+//! True if path looks like the root of a CPAP data card (DATALOG, STR.edf, Identification.json).
+bool looksLikeCpapCard(const QString &path);
+
+//! Folders that may hold CPAP card data: card-like folders in Documents, in
+//! Documents/SD Card Imports, and in Documents/OSCAR_Data/SD Card Imports (any
+//! subfolder, or the folder itself). Used in place of mounted-volume detection.
 QStringList candidateCardFolders();
 
 //! Lets the user pick a folder (e.g. the root of an SD card in a USB-C reader) with the

@@ -8,6 +8,8 @@
 
 #include "oscarmobile.h"
 
+#include <functional>
+
 #include <QAbstractItemView>
 #include <QAbstractScrollArea>
 #include <QApplication>
@@ -67,29 +69,95 @@ QString resolveDataFolder(const QString &recorded)
     return dataFolder();
 }
 
+static bool entryNamed(const QDir &dir, const QString &name, bool wantDir)
+{
+    const auto flags = QDir::NoDotAndDotDot | QDir::Hidden | (wantDir ? QDir::Dirs : (QDir::Files | QDir::Dirs));
+    for (const QFileInfo &fi : dir.entryInfoList(QStringList{name}, flags)) {
+        if (fi.fileName().compare(name, Qt::CaseInsensitive) != 0)
+            continue;
+        return wantDir ? fi.isDir() : true;
+    }
+    // QDir's name filter is case-sensitive on some volumes; fall back to a full listing.
+    for (const QFileInfo &fi : dir.entryInfoList(flags)) {
+        if (fi.fileName().compare(name, Qt::CaseInsensitive) == 0)
+            return wantDir ? fi.isDir() : true;
+    }
+    return false;
+}
+
+bool looksLikeCpapCard(const QString &path)
+{
+    if (path.isEmpty())
+        return false;
+    const QDir dir(path);
+    if (!dir.exists())
+        return false;
+    // ResMed (AirSense 10/11, etc.): DATALOG/, STR.edf, Identification.json
+    // Philips: P-Series/; several others also use a DATALOG folder.
+    if (entryNamed(dir, QStringLiteral("DATALOG"), true))
+        return true;
+    if (entryNamed(dir, QStringLiteral("STR.edf"), false))
+        return true;
+    if (entryNamed(dir, QStringLiteral("Identification.json"), false))
+        return true;
+    if (entryNamed(dir, QStringLiteral("Identification.crc"), false))
+        return true;
+    if (entryNamed(dir, QStringLiteral("P-Series"), true))
+        return true;
+    return false;
+}
+
 QStringList candidateCardFolders()
 {
     QStringList result;
-    const QString docs = documentsPath();
+    const QString docs = QDir::cleanPath(documentsPath());
     const QString data = QDir::cleanPath(dataFolder());
+    const QString imports = QDir::cleanPath(importsFolder());
+    const QString dataImports = QDir::cleanPath(data + "/SD Card Imports");
 
-    auto addChildren = [&](const QString &parent) {
+    auto add = [&](const QString &path) {
+        const QString clean = QDir::cleanPath(path);
+        if (clean.isEmpty() || result.contains(clean))
+            return;
+        if (clean == data)
+            return;                     // never offer OSCAR's own data folder as a card
+        if (looksLikeCpapCard(clean))
+            result.append(clean);
+    };
+
+    std::function<void(const QString &, int)> addChildren;
+    addChildren = [&](const QString &parent, int depth) {
+        if (depth < 0 || !QDir(parent).exists())
+            return;
         const QFileInfoList entries = QDir(parent).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time);
         for (const QFileInfo &fi : entries) {
             const QString path = QDir::cleanPath(fi.absoluteFilePath());
-            if (path == data || path.startsWith(data + "/"))
-                continue;               // never offer OSCAR's own data folder as a card
-            if (path == QDir::cleanPath(importsFolder()))
-                continue;               // see below
-            result.append(path);
+            if (path == data)
+                continue;
+            add(path);
+            if (depth > 0 && !looksLikeCpapCard(path))
+                addChildren(path, depth - 1);
         }
     };
 
-    // Copies made by the document picker are deliberately not offered: they hold the
-    // card as it was at the last import, and offering them would make "Import" quietly
-    // re-import old data instead of opening the picker for the card that is plugged in.
-    addChildren(docs);                  // folders copied in with the Files app
-    result.append(docs);                // SD card contents copied straight into Documents
+    // Prefer folders the user (or the picker) copied in for import, newest first.
+    addChildren(imports, 1);
+    add(imports);
+    addChildren(dataImports, 1);
+    add(dataImports);
+    // Folders copied to the app's Documents root with the Files app (but not OSCAR_Data).
+    {
+        const QFileInfoList entries = QDir(docs).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time);
+        for (const QFileInfo &fi : entries) {
+            const QString path = QDir::cleanPath(fi.absoluteFilePath());
+            if (path == data || path == imports)
+                continue;
+            add(path);
+            if (!looksLikeCpapCard(path))
+                addChildren(path, 0);
+        }
+    }
+    add(docs);                          // SD card contents copied straight into Documents
     return result;
 }
 

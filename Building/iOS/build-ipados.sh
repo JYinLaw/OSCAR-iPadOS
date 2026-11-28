@@ -15,7 +15,9 @@
 #
 # Works whether it is run from inside the patched source tree (Building/iOS) or from
 # the unpacked "oscar-ipados-kit" folder, in which case it clones OSCAR v2.1.1 from
-# GitLab and applies oscar-ipados.patch first.
+# GitLab and applies oscar-ipados.patch. If OSCAR-code already exists next to the
+# script, it is reset to v2.1.1 and the (possibly updated) patch is applied again,
+# so you can replace oscar-ipados.patch and re-run this script to rebuild.
 
 set -euo pipefail
 
@@ -53,24 +55,46 @@ step "Locating the OSCAR source"
 #-----------------------------------------------------------------------------
 is_patched_tree() { [ -f "$1/oscar/oscar.pro" ] && [ -f "$1/oscar/mobile/oscarmobile.h" ]; }
 
+# Reset a clone to v2.1.1 and apply (or re-apply) the kit's patch.
+apply_kit_patch() {
+    local src="$1" patch="$2"
+    command -v git >/dev/null || die "git is needed (it comes with the Xcode Command Line Tools)."
+    [ -f "$patch" ] || die "Patch not found: $patch"
+    git -C "$src" am --abort >/dev/null 2>&1 || true
+    if ! git -C "$src" rev-parse --verify "$UPSTREAM_TAG" >/dev/null 2>&1; then
+        echo "Fetching $UPSTREAM_TAG"
+        git -C "$src" fetch --depth 1 origin "refs/tags/$UPSTREAM_TAG:refs/tags/$UPSTREAM_TAG" \
+            || die "Could not fetch $UPSTREAM_TAG from $UPSTREAM_URL."
+    fi
+    git -C "$src" checkout -q -B ipados-port "$UPSTREAM_TAG"
+    git -C "$src" reset --hard "$UPSTREAM_TAG"
+    git -C "$src" clean -fd -e build-ipados
+    echo "Applying $(basename "$patch") to a clean $UPSTREAM_TAG"
+    git -C "$src" -c user.name="OSCAR iPadOS build" -c user.email="build@users.noreply.github.com" am --quiet "$patch" \
+        || die "The patch did not apply to $UPSTREAM_TAG. See git am's message above."
+}
+
 if [ -n "${OSCAR_SRC:-}" ]; then
     SRC_ROOT="$(cd "$OSCAR_SRC" && pwd)"
-elif is_patched_tree "$SCRIPT_DIR/../.."; then
-    SRC_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-elif is_patched_tree "$SCRIPT_DIR/OSCAR-code"; then
-    SRC_ROOT="$SCRIPT_DIR/OSCAR-code"
-else
+elif [ -f "$SCRIPT_DIR/oscar-ipados.patch" ]; then
+    # Running from the kit (or any folder that holds the patch): always re-apply
+    # the patch so replacing oscar-ipados.patch and re-running this script rebuilds
+    # the new version. An existing OSCAR-code checkout is reset, not deleted, so
+    # a previous Qt/Xcode build folder can be reused until qmake is run again.
     PATCH="$SCRIPT_DIR/oscar-ipados.patch"
-    [ -f "$PATCH" ] || die "No patched source found and no oscar-ipados.patch next to this script."
-    command -v git >/dev/null || die "git is needed (it comes with the Xcode Command Line Tools)."
     SRC_ROOT="$SCRIPT_DIR/OSCAR-code"
-    echo "Cloning OSCAR $UPSTREAM_TAG from $UPSTREAM_URL"
-    rm -rf "$SRC_ROOT"
-    git clone --branch "$UPSTREAM_TAG" --depth 1 "$UPSTREAM_URL" "$SRC_ROOT"
-    git -C "$SRC_ROOT" checkout -q -b ipados-port
-    echo "Applying $(basename "$PATCH")"
-    git -C "$SRC_ROOT" -c user.name="OSCAR iPadOS build" -c user.email="build@users.noreply.github.com" am -q "$PATCH" \
-        || die "The patch did not apply to $UPSTREAM_TAG."
+    if [ ! -d "$SRC_ROOT/.git" ]; then
+        echo "Cloning OSCAR $UPSTREAM_TAG from $UPSTREAM_URL"
+        rm -rf "$SRC_ROOT"
+        git clone --branch "$UPSTREAM_TAG" --depth 1 "$UPSTREAM_URL" "$SRC_ROOT"
+    fi
+    apply_kit_patch "$SRC_ROOT" "$PATCH"
+elif is_patched_tree "$SCRIPT_DIR/../.."; then
+    # Running from Building/iOS inside an already patched tree, with no kit patch
+    # beside the script: use that tree as-is (developer workflow).
+    SRC_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+else
+    die "No patched source found and no oscar-ipados.patch next to this script."
 fi
 is_patched_tree "$SRC_ROOT" || die "$SRC_ROOT is not an OSCAR tree with the iPadOS changes."
 OSCAR_VERSION="$(sed -n 's/^#define VERSION "\(.*\)"/\1/p' "$SRC_ROOT/oscar/VERSION")"
