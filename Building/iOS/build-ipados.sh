@@ -1,0 +1,170 @@
+#!/bin/bash
+#
+# Build OSCAR for iPadOS on a Mac, in one command, and package an unsigned .ipa
+# for Sideloadly. See BUILD-MAC.md next to this script.
+#
+#   ./build-ipados.sh                  # build into ./build-ipados, IPA on the Desktop
+#
+# Settings (environment variables, all optional):
+#   QT_VERSION=6.10.3       Qt version to use / install
+#   QT_ROOT=~/Qt-oscar      where aqtinstall puts Qt if it is not already installed
+#   QT_IOS_QMAKE=/path      use this Qt for iOS qmake (e.g. ~/Qt/6.10.3/ios/bin/qmake
+#                           from the Qt online installer) instead of looking/installing
+#   OSCAR_SRC=/path         an OSCAR source tree that already has the iPadOS patch
+#   OUT_DIR=~/Desktop       where the .ipa goes
+#
+# Works whether it is run from inside the patched source tree (Building/iOS) or from
+# the unpacked "oscar-ipados-kit" folder, in which case it clones OSCAR v2.1.1 from
+# GitLab and applies oscar-ipados.patch first.
+
+set -euo pipefail
+
+QT_VERSION="${QT_VERSION:-6.10.3}"
+QT_ROOT="${QT_ROOT:-$HOME/Qt-oscar}"
+OUT_DIR="${OUT_DIR:-$HOME/Desktop}"
+UPSTREAM_URL="https://gitlab.com/Seeker4/OSCAR-code.git"
+UPSTREAM_TAG="v2.1.1"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+die()  { printf '\n\033[1;31mERROR: %s\033[0m\n' "$*" >&2; exit 1; }
+
+[ "$(uname -s)" = "Darwin" ] || die "This script must run on macOS (it needs Xcode)."
+
+#-----------------------------------------------------------------------------
+step "Checking Xcode"
+#-----------------------------------------------------------------------------
+DEV_DIR="$(xcode-select -p 2>/dev/null || true)"
+if [ -z "$DEV_DIR" ] || [[ "$DEV_DIR" == *CommandLineTools* ]]; then
+    die "Full Xcode is needed, not just the Command Line Tools.
+Install Xcode from the App Store, open it once, then run:
+    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+fi
+xcodebuild -version || die "xcodebuild does not run. Open Xcode once and accept the licence (or: sudo xcodebuild -license accept)."
+if ! xcrun --sdk iphoneos --show-sdk-path >/dev/null 2>&1; then
+    die "The iOS SDK is missing. In Xcode: Settings > Components > iOS (Get), or run:
+    xcodebuild -downloadPlatform iOS"
+fi
+echo "iOS SDK $(xcrun --sdk iphoneos --show-sdk-version) at $(xcrun --sdk iphoneos --show-sdk-path)"
+
+#-----------------------------------------------------------------------------
+step "Locating the OSCAR source"
+#-----------------------------------------------------------------------------
+is_patched_tree() { [ -f "$1/oscar/oscar.pro" ] && [ -f "$1/oscar/mobile/oscarmobile.h" ]; }
+
+if [ -n "${OSCAR_SRC:-}" ]; then
+    SRC_ROOT="$(cd "$OSCAR_SRC" && pwd)"
+elif is_patched_tree "$SCRIPT_DIR/../.."; then
+    SRC_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+elif is_patched_tree "$SCRIPT_DIR/OSCAR-code"; then
+    SRC_ROOT="$SCRIPT_DIR/OSCAR-code"
+else
+    PATCH="$SCRIPT_DIR/oscar-ipados.patch"
+    [ -f "$PATCH" ] || die "No patched source found and no oscar-ipados.patch next to this script."
+    command -v git >/dev/null || die "git is needed (it comes with the Xcode Command Line Tools)."
+    SRC_ROOT="$SCRIPT_DIR/OSCAR-code"
+    echo "Cloning OSCAR $UPSTREAM_TAG from $UPSTREAM_URL"
+    rm -rf "$SRC_ROOT"
+    git clone --branch "$UPSTREAM_TAG" --depth 1 "$UPSTREAM_URL" "$SRC_ROOT"
+    git -C "$SRC_ROOT" checkout -q -b ipados-port
+    echo "Applying $(basename "$PATCH")"
+    git -C "$SRC_ROOT" -c user.name="OSCAR iPadOS build" -c user.email="build@users.noreply.github.com" am -q "$PATCH" \
+        || die "The patch did not apply to $UPSTREAM_TAG."
+fi
+is_patched_tree "$SRC_ROOT" || die "$SRC_ROOT is not an OSCAR tree with the iPadOS changes."
+OSCAR_VERSION="$(sed -n 's/^#define VERSION "\(.*\)"/\1/p' "$SRC_ROOT/oscar/VERSION")"
+echo "OSCAR $OSCAR_VERSION source: $SRC_ROOT"
+BUILD_DIR="${BUILD_DIR:-$SRC_ROOT/build-ipados}"
+
+#-----------------------------------------------------------------------------
+step "Locating Qt $QT_VERSION for iOS"
+#-----------------------------------------------------------------------------
+QMAKE="${QT_IOS_QMAKE:-}"
+if [ -z "$QMAKE" ]; then
+    for candidate in "$QT_ROOT/$QT_VERSION/ios/bin/qmake" "$HOME/Qt/$QT_VERSION/ios/bin/qmake"; do
+        if [ -x "$candidate" ]; then QMAKE="$candidate"; break; fi
+    done
+fi
+if [ -z "$QMAKE" ]; then
+    echo "Qt $QT_VERSION for iOS not found: installing it into $QT_ROOT with aqtinstall"
+    echo "(no Qt account needed; about 3 GB download for the iOS and macOS host parts)"
+    command -v python3 >/dev/null || die "python3 is needed (it comes with the Xcode Command Line Tools)."
+    mkdir -p "$QT_ROOT"
+    if [ ! -x "$QT_ROOT/.venv/bin/aqt" ]; then
+        python3 -m venv "$QT_ROOT/.venv"
+        "$QT_ROOT/.venv/bin/pip" install --quiet --upgrade pip
+        "$QT_ROOT/.venv/bin/pip" install --quiet aqtinstall
+    fi
+    # --autodesktop also installs the macOS Qt that the iOS build uses for its host tools
+    # (moc, uic, rcc, lrelease).
+    "$QT_ROOT/.venv/bin/aqt" install-qt mac ios "$QT_VERSION" ios --autodesktop -O "$QT_ROOT"
+    QMAKE="$QT_ROOT/$QT_VERSION/ios/bin/qmake"
+fi
+[ -x "$QMAKE" ] || die "qmake not found at $QMAKE"
+echo "Using $QMAKE ($("$QMAKE" -query QT_VERSION))"
+
+#-----------------------------------------------------------------------------
+step "Generating the Xcode project in $BUILD_DIR"
+#-----------------------------------------------------------------------------
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR"
+cd "$BUILD_DIR"
+"$QMAKE" "$SRC_ROOT/oscar/oscar.pro" CONFIG+=release CONFIG-=debug CONFIG-=debug_and_release
+if ! ls -d ./*.xcodeproj >/dev/null 2>&1; then
+    "$QMAKE" -spec macx-xcode "$SRC_ROOT/oscar/oscar.pro" CONFIG+=release CONFIG-=debug CONFIG-=debug_and_release
+fi
+PROJECT="$(ls -d ./*.xcodeproj | head -1)"
+[ -n "$PROJECT" ] || die "qmake did not produce an Xcode project."
+echo "Project: $PROJECT"
+
+#-----------------------------------------------------------------------------
+step "Building (Release, arm64, unsigned) - this takes 5-15 minutes on a 2019 MacBook Pro"
+#-----------------------------------------------------------------------------
+# Unsigned on purpose: Sideloadly signs the app with your Apple ID, so no Apple developer
+# team, certificate or provisioning profile has to be set up in Xcode.
+xcodebuild \
+    -project "$PROJECT" \
+    -target OSCAR \
+    -configuration Release \
+    -sdk iphoneos \
+    -jobs "$(sysctl -n hw.ncpu)" \
+    ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+    ENABLE_USER_SCRIPT_SANDBOXING=NO \
+    SYMROOT="$BUILD_DIR/xcbuild" \
+    build 2>&1 | tee "$BUILD_DIR/xcodebuild.log" | grep -E "error:|warning: .*deprecated.*|\*\* BUILD" || true
+grep -q "\*\* BUILD SUCCEEDED \*\*" "$BUILD_DIR/xcodebuild.log" \
+    || die "Build failed. The full log is $BUILD_DIR/xcodebuild.log (search it for 'error:')."
+
+APP="$(find "$BUILD_DIR" -type d -name "OSCAR.app" -path "*iphoneos*" | head -1)"
+[ -n "$APP" ] || die "Build succeeded but OSCAR.app was not found under $BUILD_DIR"
+echo "App: $APP"
+lipo -info "$APP/OSCAR" || true
+[ -d "$APP/Html" ] && [ -d "$APP/Translations" ] || echo "Warning: Html/Translations folders missing from the app bundle."
+
+#-----------------------------------------------------------------------------
+step "Packaging the IPA"
+#-----------------------------------------------------------------------------
+mkdir -p "$OUT_DIR"
+IPA="$OUT_DIR/OSCAR-$OSCAR_VERSION-iPadOS.ipa"
+STAGE="$(mktemp -d)"
+mkdir -p "$STAGE/Payload"
+cp -R "$APP" "$STAGE/Payload/"
+rm -f "$IPA"
+(cd "$STAGE" && zip -qry "$IPA" Payload)
+rm -rf "$STAGE"
+
+cat <<DONE
+
+Done: $IPA ($(du -h "$IPA" | cut -f1))
+
+Next (details in BUILD-MAC.md, "Sideload with Sideloadly"):
+  1. Connect the iPad with a USB-C cable, unlock it and tap "Trust".
+  2. Open Sideloadly, drag in the IPA, enter your Apple ID, Advanced options:
+     set Bundle ID to something fixed such as org.oscar-team.oscar (use the same one every time!).
+  3. Click Start. On the iPad: Settings > General > VPN & Device Management > trust your Apple ID,
+     and (iPadOS 16+) Settings > Privacy & Security > Developer Mode > On.
+  4. Free Apple ID apps expire after 7 days: re-run Sideloadly with the same IPA and Bundle ID
+     to refresh. Your OSCAR data is kept as long as the Bundle ID stays the same.
+DONE

@@ -239,7 +239,11 @@ void CheckUpdates::checkForUpdates(bool showWhenCurrent)
             return;
         }
     } else {
+#ifndef NO_CHECKUPDATES
         showTestVersion = AppSetting->allowEarlyUpdates();
+#else
+        showTestVersion = false;    // AppWideSetting has no early-update setting in this build
+#endif
     }
 
     readTimer.start();

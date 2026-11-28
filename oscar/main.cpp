@@ -51,6 +51,9 @@
 #include "speedcheck.h"
 #include "SleepLib/common.h"
 #include "SleepLib/portablemode.h"
+#ifdef OSCAR_MOBILE
+#include "mobile/oscarmobile.h"
+#endif
 #include "SleepLib/deviceconnection.h"
 #include "Graphs/gGraph.h"
 
@@ -710,7 +713,7 @@ static bool confirmAndUpgradeDatabase(const QString& dbPath, int fromVersion, bo
     return true;
 }
 
-#ifndef Q_OS_LINUX
+#if !defined(Q_OS_LINUX) && !defined(OSCAR_MOBILE)
 // Due to a bug in Qt, creating multiple QApplication instances in a process
 // causes subsequent native file dialog boxes to hang on Fedora 35.
 // See https://bugreports.qt.io/browse/QTBUG-90616
@@ -889,7 +892,7 @@ int main(int argc, char *argv[]) {
     ////////////////////////////////////////////////////////////////////////////////////////////
     // If shift key was held down when OSCAR was launched, toggle the graphics engine.
     QString forcedEngine = "";
-#ifndef Q_OS_LINUX
+#if !defined(Q_OS_LINUX) && !defined(OSCAR_MOBILE)
     // Shift key check is skipped on Linux due to a Qt bug, see comment at shiftKeyPressedAtLaunch().
     if (shiftKeyPressedAtLaunch(argc, argv)){
         GFXEngine currentEngine = (GFXEngine)settings.value(GFXEngineSetting, (unsigned int)GFX_OpenGL).toUInt();
@@ -928,6 +931,9 @@ int main(int argc, char *argv[]) {
     }
 #endif
 
+#ifndef OSCAR_MOBILE
+    // (Not on iPadOS: that build draws with QPainter on plain widgets (NoGL), so Qt's own
+    // iOS graphics setup is left alone rather than asking for desktop or software OpenGL.)
     GFXEngine gfxEngine = (GFXEngine)qMin((unsigned int)settings.value(GFXEngineSetting, (unsigned int)GFX_OpenGL).toUInt(), (unsigned int)MaxGFXEngine);
     switch (gfxEngine) {
     case GFX_OpenGL:
@@ -944,8 +950,12 @@ int main(int argc, char *argv[]) {
     default:
         QCoreApplication::setAttribute(Qt::AA_UseSoftwareOpenGL);
     }
+#endif
 
     QApplication mainapp(argc, argv);
+#ifdef OSCAR_MOBILE
+    OscarMobile::applyTouchDefaults(mainapp);
+#endif
     // The application name above keeps its historical " 2.0" because it keys the QSettings
     // store and AppDataLocation; changing it would orphan existing settings. The name users
     // see (e.g. appended to window titles on Linux) covers every 2.x release.
@@ -1221,6 +1231,21 @@ int main(int argc, char *argv[]) {
     // Datafolder location Selection
     ////////////////////////////////////////////////////////////////////////////////////////////
     bool haveNewFolder = false;
+
+#ifdef OSCAR_MOBILE
+    // iPadOS: the data folder always lives in the app's Documents folder (shown in the Files
+    // app as On My iPad > OSCAR > OSCAR_Data). There is no folder chooser at startup, and the
+    // path is worked out again on every launch because the sandbox path changes whenever
+    // Sideloadly reinstalls the app.
+    {
+        const QString mobileDataDir = OscarMobile::resolveDataFolder(settings.value("Settings/AppData").toString());
+        QDir().mkpath(mobileDataDir);
+        dataDirArg = mobileDataDir;
+        SetAppData(mobileDataDir, false);
+        force_data_dir = true;
+        qDebug().noquote() << "iPadOS data folder:" << mobileDataDir;
+    }
+#endif
 
     // GetAppData() is now --datadir if given, else the folder recorded in settings, else
     // (first run) a fallback that is never used: the setup dialog decides. Nothing has been
@@ -1587,7 +1612,13 @@ int main(int argc, char *argv[]) {
     ///////////////////////////////////////////////////////////////////////////////////////////
     // Migrate from OSCAR 1.x if needed
     ///////////////////////////////////////////////////////////////////////////////////////////
+#ifdef OSCAR_MOBILE
+    // No OSCAR 1.x migration prompt on iPadOS: cancelling it deletes the new data folder
+    // and quits. To bring data over, copy an OSCAR 2 data folder into OSCAR_Data instead.
+    if (false)
+#else
     if (haveNewFolder && !batchMode)
+#endif
     {
         const MigrationChoice choice = showMigrationChoice();
 

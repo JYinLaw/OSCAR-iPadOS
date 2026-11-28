@@ -637,6 +637,10 @@ class gGraphView
     void mousePressEvent(QMouseEvent *event) override;
     //! \brief Mouse Button Release Event somewhere in main gGraphArea, propagates to the individual graphs
     void mouseReleaseEvent(QMouseEvent *event) override;
+#ifdef OSCAR_MOBILE
+    //! \brief iPadOS long press (sent as a context menu event): replayed as a right click
+    void contextMenuEvent(QContextMenuEvent *event) override;
+#endif
     //! \brief Mouse Button Double Click Event somewhere in main gGraphArea, propagates to the individual graphs
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     //! \brief Mouse Wheel Event somewhere in main gGraphArea, propagates to the individual graphs

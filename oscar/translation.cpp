@@ -45,6 +45,12 @@ QString lookupLanguageName(QString language)
 
 QFileDialog::Options nativeDialogOption()
 {
+#ifdef OSCAR_MOBILE
+    // iPadOS: Qt's native dialog is the system document picker, whose security-scoped
+    // results OSCAR's code paths do not handle. Qt's own dialog browses OSCAR's Documents
+    // folder (On My iPad > OSCAR in the Files app). Card import has its own picker.
+    return QFileDialog::DontUseNativeDialog;
+#endif
     // Native OS dialogs use the OS UI display language for button labels.
     // QLocale::system().name() returns the regional-format locale (date/number style),
     // which on Windows can differ from the UI display language.  uiLanguages() returns

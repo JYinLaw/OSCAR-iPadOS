@@ -52,6 +52,9 @@
 #include <QFileInfo>
 #include <QCloseEvent>
 #include <QDebug>
+#ifdef OSCAR_MOBILE
+#include "mobile/oscarmobile.h"
+#endif
 
 /*
  * Constructor
@@ -1208,11 +1211,18 @@ bool ReportExporter::runExport()
 
 void ReportExporter::launchPostExportProgram(const QString& csvFilePath)
 {
+#ifdef OSCAR_MOBILE
+    // iPadOS: no programs to launch; the share sheet offers Numbers, Excel, Files, AirDrop...
+    OscarMobile::shareFile(this, csvFilePath);
+    return;
+#endif
     int prog = m_programCombo ? m_programCombo->currentIndex() : 0;
     if (prog == 0) {
         QDesktopServices::openUrl(QUrl::fromLocalFile(csvFilePath));
     } else {
+#ifndef OSCAR_MOBILE
         QString exe = (prog == 1) ? "excel" : "libreoffice";
         QProcess::startDetached(exe, QStringList() << csvFilePath);
+#endif
     }
 }

@@ -1,0 +1,33 @@
+/* Minimal QSerialPortInfo stand-in for platforms without Qt Serial Port (iOS/iPadOS)
+ *
+ * Copyright (c) 2026 The OSCAR Team
+ *
+ * This file is subject to the terms and conditions of the GNU General Public
+ * License. See the file COPYING in the main directory of the source code
+ * for more details. */
+
+#ifndef OSCAR_QSERIALPORTINFO_STUB_H
+#define OSCAR_QSERIALPORTINFO_STUB_H
+
+#include <QList>
+#include <QString>
+
+class QSerialPortInfo
+{
+public:
+    QSerialPortInfo() {}
+    static QList<QSerialPortInfo> availablePorts() { return {}; }   // no serial ports on iOS
+
+    bool isNull() const { return true; }
+    QString portName() const { return QString(); }
+    QString systemLocation() const { return QString(); }
+    QString description() const { return QString(); }
+    QString manufacturer() const { return QString(); }
+    QString serialNumber() const { return QString(); }
+    bool hasVendorIdentifier() const { return false; }
+    bool hasProductIdentifier() const { return false; }
+    quint16 vendorIdentifier() const { return 0; }
+    quint16 productIdentifier() const { return 0; }
+};
+
+#endif // OSCAR_QSERIALPORTINFO_STUB_H

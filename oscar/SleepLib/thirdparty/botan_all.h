@@ -22,5 +22,8 @@
 #ifdef Q_OS_MACOS
 #include "botan_macos.h"
 #endif
+#ifdef Q_OS_IOS
+#include "botan_ios.h"
+#endif
 
 #endif // BOTAN_ALL_H

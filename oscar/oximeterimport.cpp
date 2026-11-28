@@ -32,6 +32,9 @@ extern MainWindow * mainwin;
 #include "SleepLib/loader_plugins/cms50_loader.h"
 #include "SleepLib/loader_plugins/cms50f37_loader.h"
 #include "SleepLib/loader_plugins/md300w1_loader.h"
+#ifdef OSCAR_MOBILE
+#include "mobile/oscarmobile.h"
+#endif
 
 Qt::DayOfWeek firstDayOfWeekFromLocale();
 QList<SerialOximeter *> GetOxiLoaders();
@@ -454,7 +457,13 @@ void OximeterImport::on_fileImportButton_clicked()
 
     qDebug() << "oximod - File Import button clicked";
 	
+#ifdef OSCAR_MOBILE
+    // iPadOS: system document picker, so files on an SD card, iCloud Drive etc. can be chosen.
+    Q_UNUSED(documentsFolder)
+    QString filename = OscarMobile::pickFile(this, tr("Select a valid oximetry data file"), tr("Oximetry Files (*.spo *.spor *.spo2 *.SpO2 *.dat)"));
+#else
     QString filename = QFileDialog::getOpenFileName(nullptr, tr("Select a valid oximetry data file"), documentsFolder, tr("Oximetry Files (*.spo *.spor *.spo2 *.SpO2 *.dat)"), nullptr, nativeDialogOption());
+#endif
 
     if (filename.isEmpty())
         return;

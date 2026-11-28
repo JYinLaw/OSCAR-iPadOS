@@ -1250,9 +1250,10 @@ bool ProfileImporter::migrateAppSettings(const QString& sourceDataPath)
     static const QSet<QString> skipKeys = {
         STR_PREF_VersionString,
         STR_GEN_Profile,
-        STR_GEN_SkippedReleaseVersion,
-        STR_GEN_SkippedTestVersion,
-        STR_GEN_UpdatesLastChecked,
+        // Literal names: the STR_GEN_* constants are not declared in NO_CHECKUPDATES builds.
+        QStringLiteral("SkippedReleaseVersion"),
+        QStringLiteral("SkippedTestVersion"),
+        QStringLiteral("UpdatesLastChecked"),
     };
 
     int copied = 0;

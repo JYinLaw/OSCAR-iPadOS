@@ -28,6 +28,9 @@
 #include <QMessageBox>
 #include <QFile>
 #include <QApplication>
+#ifdef OSCAR_MOBILE
+#include <QContextMenuEvent>
+#endif
 #include <QLineEdit>
 #include <QTextEdit>
 #include <QPlainTextEdit>
@@ -2804,6 +2807,28 @@ void gGraphView::mousePressEvent(QMouseEvent *event)
         }
     }
 }
+
+#ifdef OSCAR_MOBILE
+void gGraphView::contextMenuEvent(QContextMenuEvent *event)
+{
+    // A long press arrives here from OscarMobile's touch filter. gGraphView opens its menus
+    // (and zooms out) on a right button press/release, so replay it as a right click, after
+    // dropping whatever the finger's left press had started.
+    m_button_down = m_graph_dragging = m_sizer_dragging = false;
+    m_metaselect = false;
+    setCursor(Qt::ArrowCursor);
+    const QPointF pos(event->pos());
+    const QPointF globalPos(event->globalPos());
+    QMouseEvent press(QEvent::MouseButtonPress, pos, globalPos, Qt::RightButton, Qt::RightButton, Qt::NoModifier);
+    mousePressEvent(&press);
+    if (!QApplication::activePopupWidget()) {
+        // No menu came up (graph body): finish the click, which zooms out.
+        QMouseEvent release(QEvent::MouseButtonRelease, pos, globalPos, Qt::RightButton, Qt::NoButton, Qt::NoModifier);
+        mouseReleaseEvent(&release);
+    }
+    event->accept();
+}
+#endif
 
 void gGraphView::mouseReleaseEvent(QMouseEvent *event)
 {

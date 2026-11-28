@@ -1,0 +1,72 @@
+/* Minimal QSerialPort stand-in for platforms without Qt Serial Port (iOS/iPadOS)
+ *
+ * Copyright (c) 2026 The OSCAR Team
+ *
+ * This file is subject to the terms and conditions of the GNU General Public
+ * License. See the file COPYING in the main directory of the source code
+ * for more details. */
+
+// iOS has no serial port API available to apps and Qt does not ship
+// QtSerialPort for iOS. This header provides just enough of the QSerialPort
+// interface for OSCAR's DeviceConnection layer to compile. Every port fails
+// to open, so live oximeter downloads report "device not found" while file
+// based oximetry imports (.spo, .spor, .dat ...) keep working.
+
+#ifndef OSCAR_QSERIALPORT_STUB_H
+#define OSCAR_QSERIALPORT_STUB_H
+
+#include <QIODevice>
+#include <QString>
+#include <QFlags>
+
+class QSerialPortInfo;
+
+class QSerialPort : public QIODevice
+{
+public:
+    enum Direction { Input = 1, Output = 2, AllDirections = Input | Output };
+    Q_DECLARE_FLAGS(Directions, Direction)
+
+    enum BaudRate { Baud1200 = 1200, Baud2400 = 2400, Baud4800 = 4800, Baud9600 = 9600,
+                    Baud19200 = 19200, Baud38400 = 38400, Baud57600 = 57600, Baud115200 = 115200 };
+    enum DataBits { Data5 = 5, Data6 = 6, Data7 = 7, Data8 = 8 };
+    enum Parity { NoParity = 0, EvenParity = 2, OddParity = 3, SpaceParity = 4, MarkParity = 5 };
+    enum StopBits { OneStop = 1, OneAndHalfStop = 3, TwoStop = 2 };
+    enum FlowControl { NoFlowControl, HardwareControl, SoftwareControl };
+    enum SerialPortError { NoError, DeviceNotFoundError, PermissionError, OpenError,
+                           WriteError = 7, ReadError, ResourceError, UnsupportedOperationError,
+                           UnknownError, TimeoutError, NotOpenError };
+
+    explicit QSerialPort(QObject *parent = nullptr) : QIODevice(parent) {}
+    ~QSerialPort() override {}
+
+    void setPortName(const QString &name) { m_name = name; }
+    QString portName() const { return m_name; }
+
+    bool open(OpenMode) override { m_error = DeviceNotFoundError; return false; }
+    void close() override { QIODevice::close(); }
+    bool isSequential() const override { return true; }
+
+    bool setBaudRate(qint32, Directions = AllDirections) { return false; }
+    bool setDataBits(DataBits) { return false; }
+    bool setParity(Parity) { return false; }
+    bool setStopBits(StopBits) { return false; }
+    bool setFlowControl(FlowControl) { return false; }
+    bool clear(Directions = AllDirections) { return false; }
+    bool flush() { return false; }
+
+    SerialPortError error() const { return m_error; }
+    void clearError() { m_error = NoError; }
+
+protected:
+    qint64 readData(char *, qint64) override { return -1; }
+    qint64 writeData(const char *, qint64) override { return -1; }
+
+private:
+    QString m_name;
+    SerialPortError m_error = NoError;
+};
+
+Q_DECLARE_OPERATORS_FOR_FLAGS(QSerialPort::Directions)
+
+#endif // OSCAR_QSERIALPORT_STUB_H

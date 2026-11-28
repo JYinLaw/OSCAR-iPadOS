@@ -30,6 +30,27 @@ contains(DEFINES, helpless) {
     QT -= help
 }
 
+#-------------------------------------------------
+# iPadOS port. "ios" is set by Qt for iOS; CONFIG+=oscar_mobile_sim builds the same
+# code paths on a desktop Qt, so they can be compiled and tried without a Mac.
+#  - OSCAR_MOBILE: fixed data folder in the app's Documents, document picker import,
+#    no self-restart (iOS apps cannot relaunch themselves), touch tweaks.
+#  - NoGL: graphs are drawn with QPainter on plain QWidgets (OpenGL is deprecated on iOS).
+#  - Qt Serial Port does not exist on iOS: a stub keeps the oximeter code compiling;
+#    file based oximetry imports still work, live serial downloads report no device.
+#  - No update checks: they download desktop installers.
+#-------------------------------------------------
+ios|oscar_mobile_sim {
+    message("Building OSCAR for iPadOS (OSCAR_MOBILE)")
+    DEFINES += OSCAR_MOBILE NoGL NO_CHECKUPDATES
+    QT -= serialport
+    INCLUDEPATH += $$PWD/mobile/serialport_stub
+    HEADERS += mobile/oscarmobile.h
+    SOURCES += mobile/oscarmobile.cpp
+    OTHER_FILES += mobile/serialport_stub/QtSerialPort/QSerialPort \
+                   mobile/serialport_stub/QtSerialPort/QSerialPortInfo
+}
+
 DEFINES += QT_DEPRECATED_WARNINGS
 
 # Enable this to turn off Check for Updates feature
@@ -169,7 +190,9 @@ win32 {
 }
 RC_ICONS = ./icons/logo.ico
 
-macx  {
+ios {
+    LIBS            += -lz
+} else:macx  {
   QMAKE_TARGET_BUNDLE_PREFIX = "org.oscar-team"
 # QMAKE_MACOSX_DEPLOYMENT_TARGET = 10.13
   LIBS             += -lz
@@ -221,6 +244,8 @@ EXTRA_TRANSLATIONS = $$files($$PWD/../Translations/qt/*.ts)
 # qtPrepareTool(LRELEASE, lrelease)
 LRELEASE = $$[QT_INSTALL_BINS]/lrelease
 win32: LRELEASE = $${LRELEASE}.exe
+# Qt for iOS is a cross build: lrelease lives with the host (macOS) Qt.
+ios: LRELEASE = $$[QT_HOST_BINS]/lrelease
 
 ALL_TRANSLATIONS = $${TRANSLATIONS} $${EXTRA_TRANSLATIONS}
 
@@ -243,7 +268,17 @@ HTML_FILES = $$files($$PWD/../Htmldocs/*.html)
 
 #copy the Translation and Help files to where the test binary wants them
 message("Setting up Translations & Help Transfers")
-macx {
+ios {
+    # iOS bundles are flat and case sensitive: appResourcePath() is the bundle folder,
+    # and it looks for "Translations" and "Html" there.
+    TransFiles.files = $${TRANSLATIONS_FILES}
+    TransFiles.path = Translations
+    QMAKE_BUNDLE_DATA += TransFiles
+
+    HtmlFiles.files = $${HTML_FILES}
+    HtmlFiles.path = Html
+    QMAKE_BUNDLE_DATA += HtmlFiles
+} else:macx {
     !contains(DEFINES, helpless) {
         HelpFiles.files = $$files($$PWD/help/*.qch)
         HelpFiles.path = Contents/Resources/Help
@@ -494,7 +529,13 @@ optimize.dependency_type = TYPE_C
 optimize.variable_out = OBJECTS
 optimize.output = ${QMAKE_FILE_IN_BASE}$${first(QMAKE_EXT_OBJ)}
 optimize.commands = $${QMAKE_CXX} -c $(CXXFLAGS) -O3 $(INCPATH) -o ${QMAKE_FILE_OUT} ${QMAKE_FILE_IN}
-QMAKE_EXTRA_COMPILERS += optimize
+ios {
+    # Xcode projects have no $(CXXFLAGS)/$(INCPATH): compile these as normal sources
+    # (Release builds are optimised anyway).
+    SOURCES += $$SOURCES_OPTIMIZE
+} else {
+    QMAKE_EXTRA_COMPILERS += optimize
+}
 
 HEADERS  += \
     SleepLib/performance_timer.h \
@@ -602,6 +643,7 @@ HEADERS  += \
     SleepLib/thirdparty/botan_windows.h \
     SleepLib/thirdparty/botan_linux.h \
     SleepLib/thirdparty/botan_macos.h \
+    SleepLib/thirdparty/botan_ios.h \
     SleepLib/crypto.h \
     zip.h \
     SleepLib/thirdparty/miniz.h \
@@ -903,4 +945,25 @@ macx {
     QMAKE_EXTRA_TARGETS += dist-mac
     dist-mac.commands = QT_BIN=$$[QT_INSTALL_PREFIX]/bin $$_PRO_FILE_PWD_/../Building/MacOS/create_dmg $${TARGET} $${TARGET}.app $$_PRO_FILE_PWD_/../Building/MacOS/README.rtfd $$_PRO_FILE_PWD_/../Building/MacOS/background.png
     dist-mac.depends = $${TARGET}.app/Contents/MacOS/$${TARGET}
+}
+
+#-------------------------------------------------
+# iPadOS app bundle (see Building/iOS/BUILD-MAC.md)
+#-------------------------------------------------
+ios {
+    TARGET = OSCAR
+    QMAKE_TARGET_BUNDLE_PREFIX = org.oscar-team
+    QMAKE_IOS_DEPLOYMENT_TARGET = 17.0
+    # 2 = iPad. OSCAR's layouts need a tablet-sized screen; use "1,2" to allow iPhone too.
+    QMAKE_APPLE_TARGETED_DEVICE_FAMILY = 2
+    QMAKE_INFO_PLIST = $$PWD/../Building/iOS/Info.plist
+    QMAKE_ASSET_CATALOGS += $$PWD/../Building/iOS/Assets.xcassets
+    QMAKE_ASSET_CATALOGS_APP_ICON = AppIcon
+
+    OBJECTIVE_SOURCES += mobile/oscarmobile_ios.mm
+    QMAKE_OBJECTIVE_CFLAGS += -fobjc-arc
+    LIBS += -framework UIKit -framework UniformTypeIdentifiers
+
+    # Qt for iOS is static: make sure the SQLite driver is linked in.
+    QTPLUGIN += qsqlite
 }

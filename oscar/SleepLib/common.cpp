@@ -345,7 +345,7 @@ QString appResourcePath()
      if ( path.size() != 0 )
          return path;
 
-#ifdef Q_OS_MAC
+#if defined(Q_OS_MAC) && !defined(Q_OS_IOS)
     path = QDir::cleanPath(QCoreApplication::applicationDirPath() + "/../Resources");
 #else
     // Check the Appiication Path first, so we can execute out of the build directory

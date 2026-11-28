@@ -17,6 +17,7 @@
 #include <QSet>
 #include <QDir>
 #include <QMessageBox>
+#include <QStandardPaths>
 #include <QDebug>
 #include <QProcess>
 #include <QByteArray>
@@ -799,7 +800,15 @@ void showInGraphicalShell(const QString & pathIn)
 {
 
     // Mac, Windows support folder or file.
-#if defined(Q_OS_WIN)
+#if defined(OSCAR_MOBILE)
+    // iPadOS: no file manager can be opened at a path. Say where it is in the Files app.
+    QString shown = pathIn;
+    const QString docs = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (shown.startsWith(docs))
+        shown = QObject::tr("On My iPad") + " > OSCAR" + QDir::toNativeSeparators(shown.mid(docs.size())).replace("/", " > ");
+    QMessageBox::information(nullptr, QObject::tr("Files app"),
+                             QObject::tr("Open the Files app to find this folder:") + "\n\n" + shown);
+#elif defined(Q_OS_WIN)
     QWidget * parent = NULL;
     Environment env;
     const QString explorer = env.searchInPath(QLatin1String("explorer.exe"));

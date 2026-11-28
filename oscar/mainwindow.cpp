@@ -61,6 +61,9 @@
 #include "SleepLib/journal.h"
 #include "SleepLib/common.h"
 #include "SleepLib/portablemode.h"
+#ifdef OSCAR_MOBILE
+#include "mobile/oscarmobile.h"
+#endif
 #include "notifyMessageBox.h"
 #include "staticQMessageBox.h"
 #include "translation.h"
@@ -1229,6 +1232,11 @@ void MainWindow::importCPAPBackups()
 //! \brief Returns a list of drive mountpoints
 QStringList getDriveList()
 {
+#ifdef OSCAR_MOBILE
+    // iPadOS apps cannot see mounted volumes. Look in OSCAR's Documents folder instead:
+    // folders copied there with the Files app, and cards copied in by the document picker.
+    return OscarMobile::candidateCardFolders();
+#endif
     QStringList drivelist;
     bool crostini_detected = false;
 
@@ -1625,6 +1633,20 @@ QList<ImportPath> MainWindow::selectCPAPDataCards(const QString & prompt, bool a
         mainwin->Notify(tr("Please remember to select the root folder or drive letter of your data card, and not a folder inside it."),
                         tr("Import Reminder"),8000);
 
+        QStringList selectedPaths;
+#ifdef OSCAR_MOBILE
+        // iPadOS: the system document picker can reach an SD card in a USB-C reader, iCloud
+        // Drive or On My iPad. The picked folder is copied into OSCAR's Documents (only new
+        // or changed files on later imports) and imported from there.
+        {
+            const QString picked = OscarMobile::pickCardFolder(this, tr("Find your CPAP data card"));
+            if (picked.isEmpty()) {
+                datacards.clear();
+                return datacards;
+            }
+            selectedPaths << picked;
+        }
+#else
         QFileDialog w(this);
 
         QString folder;
@@ -1660,21 +1682,22 @@ QList<ImportPath> MainWindow::selectCPAPDataCards(const QString & prompt, bool a
             datacards.clear();
             return datacards;
         }
-
+        selectedPaths = w.selectedFiles();
+#endif
 
         bool found=false;
-        for (int i = 0; i < w.selectedFiles().size(); i++) {
+        for (int i = 0; i < selectedPaths.size(); i++) {
             Q_FOREACH(MachineLoader * loader, loaders) {
-                if (loader->Detect(w.selectedFiles().at(i))) {
+                if (loader->Detect(selectedPaths.at(i))) {
                     found=true;
-                    datacards.append(ImportPath(w.selectedFiles().at(i), loader));
+                    datacards.append(ImportPath(selectedPaths.at(i), loader));
                     break;
                 }
             }
         }
         if (!found) {
             QMessageBox msgBox ( QMessageBox::Information , tr("OSCAR Information") , tr("No supported data was found") , QMessageBox::Ok ) ;
-            msgBox.setInformativeText(w.selectedFiles().at(0));
+            msgBox.setInformativeText(selectedPaths.isEmpty() ? QString() : selectedPaths.at(0));
             msgBox.exec();
         }
     }
@@ -2390,6 +2413,14 @@ void MainWindow::RestartApplication(QString cmdline)
     DatabaseManager::markCleanShutdown(DatabaseManager::instance().databasePath());
     PortableMode::removeQtRegistryKey();    // likewise, so the new process sees it gone
 
+#ifdef OSCAR_MOBILE
+    // iPadOS apps cannot start a new copy of themselves: ask the user to reopen OSCAR.
+    if (cmdline.contains("--language")) {
+        QSettings langSettings;
+        langSettings.setValue(LangSetting, "");     // what --language does at startup
+    }
+    OscarMobile::restartApp(this);
+#else
     QString apppath;
 #ifdef Q_OS_MAC
     // In Mac OS the full path of aplication binary is:
@@ -2441,6 +2472,7 @@ void MainWindow::RestartApplication(QString cmdline)
     }
 
 #endif
+#endif // OSCAR_MOBILE
 }
 
 void MainWindow::on_actionPurge_Current_Day_triggered()
@@ -3370,6 +3402,16 @@ void MainWindow::switchToDatabase(const QString& path)
     // Spawn a new OSCAR instance and exit.
     // Pass --datadir explicitly so the new instance uses the correct path
     // immediately, without relying on a QSettings read after the registry write.
+#ifdef OSCAR_MOBILE
+    // No self-restart on iPadOS: record the folder (re-rooted under Documents at the next
+    // launch) and ask the user to reopen OSCAR. Write the key directly rather than
+    // SetAppData(), so GetAppData() does not shift under p_pref during shutdown.
+    {
+        QSettings appDataSettings;
+        appDataSettings.setValue("Settings/AppData", path);
+    }
+    OscarMobile::restartApp(this);
+#else
     QString apppath = QApplication::instance()->applicationFilePath();
     qDebug() << "switchToDatabase: spawning" << apppath;
     QStringList args;
@@ -3390,6 +3432,7 @@ void MainWindow::switchToDatabase(const QString& path)
     }
     qDebug() << "switchToDatabase: startDetached succeeded, exiting";
     QApplication::instance()->exit();
+#endif // OSCAR_MOBILE
 }
 
 void MainWindow::updateDatabaseMenuVisibility()
@@ -4813,6 +4856,9 @@ void MainWindow::on_actionCompress_Database_triggered()
     staticQMessageBox::information(this, tr("Compress Database"), msg, QMessageBox::Ok);
 
     PortableMode::removeQtRegistryKey();    // before the new process looks for it
+#ifdef OSCAR_MOBILE
+    OscarMobile::restartApp(this);
+#else
     QString apppath = QApplication::instance()->applicationFilePath();
     QStringList args;
     args << "-p" << PortableMode::restartArguments();
@@ -4825,6 +4871,7 @@ void MainWindow::on_actionCompress_Database_triggered()
     QProcess::startDetached(apppath, args);
 #endif
     QApplication::instance()->exit();
+#endif // OSCAR_MOBILE
 }
 
 void MainWindow::on_actionCreate_OSCAR_Data_zip_triggered()
