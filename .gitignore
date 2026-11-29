@@ -68,5 +68,7 @@ doxydoc
 # Added by code-review-graph
 .code-review-graph/
 
-# Local planning docs (not for the repo)
-/docs/
+# Local planning docs (not for the repo). Published screenshots are the exception.
+/docs/*
+!/docs/screenshots/
+!/docs/screenshots/**
