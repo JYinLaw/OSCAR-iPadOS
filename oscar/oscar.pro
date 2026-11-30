@@ -383,6 +383,8 @@ SOURCES += \
     speedcheck.cpp \
     staticQMessageBox.cpp \
     statistics.cpp \
+    periodreport.cpp \
+    comparetab.cpp \
     translation.cpp \
     treecheckdelegate.cpp \
     version.cpp \
@@ -651,6 +653,8 @@ HEADERS  += \
     rawdata.h \
     translation.h \
     statistics.h \
+    periodreport.h \
+    comparetab.h \
     oximeterimport.h \
     SleepLib/deviceconnection.h \
     SleepLib/xmlreplay.h \

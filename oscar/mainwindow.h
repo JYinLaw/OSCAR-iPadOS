@@ -504,6 +504,7 @@ private:
     Overview *overview;
     ProfileSelector *profileSelector;
     Welcome * welcome;
+    class CompareTab *compareTab = nullptr;
 #ifndef helpless
     Help * help;
 #endif

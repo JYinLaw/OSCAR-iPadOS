@@ -15,6 +15,7 @@ This branch (`main`, tag `v2.1.1-ipados-classic`) is based on official OSCAR 2.1
 - `oscar/mobile/serialport_stub/`: a small QtSerialPort stub so oximeter code still compiles (there are no serial ports on iOS)
 - `oscar/SleepLib/thirdparty/botan_ios.h`: Botan configuration header for iOS (used to decrypt Philips DreamStation 2 data)
 - `Building/iOS/`: `Info.plist`, app icon asset catalogue, `build-ipados.sh` and `BUILD-MAC.md`
+- **Compare** tab (`oscar/comparetab.*`, `oscar/periodreport.*`), added after Statistics in the main window. It compares two date ranges of any length using hours-weighted per-night means plus per-night medians, with presets (last 7/14/30/90 nights vs the ones before, this month vs last month, a year earlier, before vs after the latest settings change, custom), colour-coded better/worse changes, trend lines, a night-by-night chart, coverage warnings and rule-based observations. Exports PDF, HTML and CSV (shared through the share sheet on iPad, saved to `On My iPad > OSCAR > Reports`). File > Print on this tab exports the PDF. It reads existing day summaries only and does not change any data
 
 ## Changed
 

@@ -50,6 +50,7 @@ This branch keeps OSCAR's classic desktop layout and adds what iPadOS needs to r
 - Data stored in the app sandbox (`On My iPad > OSCAR > OSCAR_Data` in the Files app), so it can be backed up or copied in from a desktop OSCAR data folder
 - Share sheet for CSV exports; file picker for oximetry files
 - Graphs use OSCAR's existing non-OpenGL (`NoGL`) renderer
+- A **Compare** tab (next to Statistics) that compares two date ranges of any length: last 7/14/30/90 nights vs the ones before, this month vs last month, a year earlier, before vs after the latest settings change, or custom ranges. It shows hours-weighted per-night means and medians for usage, compliance, AHI and each event index, flow limitation, leak, pressure, respiratory rate, tidal volume, minute ventilation and oximetry (when present), with colour-coded changes, small trend lines, a night-by-night chart and rule-based notes. It can be exported as PDF, HTML or CSV. Calculated on the device; not medical advice
 
 It is the desktop interface, scaled for touch, not a redesigned tablet app. Landscape on an 11-inch or 13-inch iPad is the most comfortable layout; a keyboard or trackpad helps with small controls.
 
@@ -60,6 +61,11 @@ This is a **screenshot from a Linux desktop test build** of the classic iPadOS p
 | | |
 | --- | --- |
 | Classic UI (desktop test screenshot) | ![Classic Welcome screen](docs/screenshots/classic-welcome-desktop.png) |
+| Compare tab, light (desktop test build, **example data**) | ![Compare tab, light](docs/screenshots/classic-compare-light.png) |
+| Compare tab, dark (desktop test build, **example data**) | ![Compare tab, dark](docs/screenshots/classic-compare-dark.png) |
+| Compare tab, full page (desktop test build, **example data**) | ![Compare tab, full page](docs/screenshots/classic-compare-full-light.png) |
+
+The Compare screenshots use made-up example figures (the yellow banner says so), not a real therapy record.
 
 ## Licence
 

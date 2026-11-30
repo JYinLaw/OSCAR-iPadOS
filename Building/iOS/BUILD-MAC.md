@@ -208,6 +208,13 @@ or put it in iCloud Drive, then move it in the Files app). Reopen OSCAR.
 the Files app (On My iPad > OSCAR). CSV export opens the share sheet (Numbers, Excel,
 AirDrop, Save to Files).
 
+**Compare tab:** next to Statistics. Pick a preset (for example "Last 7 nights vs the
+7 before", "This month vs last month" or "Before vs after the latest settings change") or
+set your own From/To dates for A and B; the two ranges can be different lengths. Tap a
+measure to chart it night by night. **Export PDF** (or its arrow for HTML / CSV) saves the
+report to **On My iPad > OSCAR > Reports** and opens the share sheet. The figures are
+calculated on the iPad from your imported data and are not medical advice.
+
 **Restart prompts:** a few settings (language, compress database, switching database)
 need OSCAR to restart. iPadOS does not let apps relaunch themselves, so OSCAR closes and
 you tap its icon again.
@@ -228,6 +235,10 @@ you tap its icon again.
   - touch pass: finger-sized scroll bars, menu rows, check boxes and buttons, kinetic
     scrolling in lists and text panes, long press = right click (incl. graph menus).
 - Graphs use OSCAR's existing non-OpenGL renderer (`NoGL`, QPainter on QWidget).
+- A **Compare** tab (`oscar/comparetab.*`, `oscar/periodreport.*`) for comparing two date
+  ranges of any length: hours-weighted per-night means and medians, colour-coded changes,
+  trend lines, a night-by-night chart, rule-based notes and PDF / HTML / CSV export. It only
+  reads existing day summaries.
 - `QtSerialPort` does not exist on iOS: a small stub keeps the oximeter code compiling.
 - Botan (used to decrypt Philips DreamStation 2 data) gets an iOS configuration header.
 - Qt file dialogs are Qt's own (not native) and browse OSCAR's own folder.

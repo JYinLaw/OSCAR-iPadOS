@@ -125,6 +125,7 @@
 #include "SleepLib/performance_timer.h"
 #include "reports.h"
 #include "statistics.h"
+#include "comparetab.h"
 #include "zip.h"
 #include "speedcheck.h"
 
@@ -396,6 +397,11 @@ void MainWindow::SetupGUI(bool batchMode)
     }
 
 
+    // Period comparison, after Statistics. Enabled once a profile with data is open.
+    compareTab = new CompareTab(ui->tabWidget);
+    ui->tabWidget->addTab(compareTab, tr("Compare"));
+    ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(compareTab), false);
+
 #ifndef helpless
     help = new Help(this);
     ui->tabWidget->addTab(help, tr("Help Browser"));
@@ -518,6 +524,7 @@ void MainWindow::EnableTabs(bool b)
     ui->tabWidget->setTabEnabled(2, b);
     ui->tabWidget->setTabEnabled(3, b);
     ui->tabWidget->setTabEnabled(4, b);
+    if (compareTab) ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(compareTab), b);
 }
 
 void MainWindow::Notify(QString s, QString title, int ms)
@@ -864,6 +871,10 @@ bool MainWindow::OpenProfile(QString profileName)
     ui->tabWidget->setTabEnabled(2, !noMachines);       // daily, STR_TR_Daily);
     ui->tabWidget->setTabEnabled(3, !noMachines);       // overview, STR_TR_Overview);
     ui->tabWidget->setTabEnabled(4, !noMachines);       // statistics, STR_TR_Statistics);
+    if (compareTab) {
+        ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(compareTab), !noMachines);
+        compareTab->markDirty();
+    }
 
     progress->close();
     delete progress;
@@ -902,6 +913,10 @@ void MainWindow::CloseProfile()
     if (overview) {
         delete overview;
         overview = nullptr;
+    }
+    if (compareTab) {
+        compareTab->clear();
+        ui->tabWidget->setTabEnabled(ui->tabWidget->indexOf(compareTab), false);
     }
 
     if (p_profile) {
@@ -1187,6 +1202,7 @@ void MainWindow::finishCPAPImport()
     if (daily) {
         daily->ReloadGraphs();
     }
+    if (compareTab) { compareTab->markDirty(); }
     if (AppSetting->openTabAfterImport()>0) {
         ui->tabWidget->setCurrentIndex(AppSetting->openTabAfterImport());
     }
@@ -2231,6 +2247,8 @@ void MainWindow::on_actionPrint_Report_triggered()
         Report::PrintReport(daily->graphView(), STR_TR_Daily, daily->getDate());
     } else if (ui->tabWidget->currentWidget() == ui->statisticsTab) {
         Statistics::printReport(this);
+    } else if (compareTab && ui->tabWidget->currentWidget() == compareTab) {
+        compareTab->exportPdf();
 #ifndef helpless
     } else if (ui->tabWidget->currentWidget() == help) {
         help->print(&printer);  // **** THIS DID NOT SURVIVE REFACTORING STATISTICS PRINT
@@ -3026,6 +3044,8 @@ void MainWindow::on_actionView_Statistics_triggered()
 void MainWindow::on_tabWidget_currentChanged(int index)
 {
     Q_UNUSED(index);
+    if (compareTab && ui->tabWidget->currentWidget() == compareTab)
+        compareTab->activate();
 }
 
 
@@ -4073,6 +4093,7 @@ void MainWindow::GenerateStatistics()
 {
     reset_reportModeUi() ;
     if (!p_profile) return;
+    if (compareTab) compareTab->markDirty();   // data may have changed (import, purge)
 
     Statistics stats;
     QString htmlStats = stats.GenerateHTML();
