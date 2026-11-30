@@ -56,7 +56,7 @@ If you cloned [JYinLaw/OSCAR-iPadOS](https://github.com/JYinLaw/OSCAR-iPadOS) or
 ```sh
 # git clone
 cd /path/to/OSCAR-iPadOS
-git checkout classic-ui
+git checkout main
 cd Building/iOS
 chmod +x build-ipados.sh
 ./build-ipados.sh
@@ -69,7 +69,7 @@ chmod +x build-ipados.sh
 
 The script detects that the tree already has the iPadOS changes and builds it directly, without downloading official OSCAR or applying a patch. This classic route has been confirmed to build on a Mac (macOS 15.6, Xcode 26.3, Qt 6.10.3). Release builds remap local paths out of the binary and warn if your username is still present; do not publish an `.ipa` if that warning appears.
 
-The `v2.1.1-ipados-classic` tagged Source code zip was published before this path-stripping fix. Use the `classic-ui` branch (or copy `Building/iOS/build-ipados.sh` from it) to rebuild a shareable binary.
+The `v2.1.1-ipados-classic` tagged Source code zip was published before this path-stripping fix. Use the `main` branch (or copy `Building/iOS/build-ipados.sh` from it) to rebuild a shareable binary.
 
 What it does, in order:
 

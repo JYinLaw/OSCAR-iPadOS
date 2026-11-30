@@ -1,8 +1,6 @@
 # Changes in the unofficial OSCAR for iPadOS port
 
-This branch (`classic-ui`, tag `v2.1.1-ipados-classic`) is based on official OSCAR 2.1.1 (`v2.1.1`, commit `4f146246`). It is a modified version of that release, dated November 2026. See [NOTICE-ipados.md](NOTICE-ipados.md).
-
-The native iPadOS-style UI is not on this branch; it is on `main` (`v2.1.1-ipados-native`).
+This branch (`main`, tag `v2.1.1-ipados-classic`) is based on official OSCAR 2.1.1 (`v2.1.1`, commit `4f146246`). It is a modified version of that release, dated November 2026. See [NOTICE-ipados.md](NOTICE-ipados.md).
 
 ## Added
 

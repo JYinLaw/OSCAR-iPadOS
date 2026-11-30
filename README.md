@@ -12,7 +12,7 @@
 
 OSCAR is the Open Source CPAP Analysis Reporter: desktop software for reviewing data from CPAP and related machines used in the treatment of sleep apnea. This repository keeps the full upstream git history and adds the iPadOS port on top of the official `v2.1.1` release (commit `4f146246`).
 
-This `classic-ui` branch is the **first iPadOS port**: the familiar OSCAR desktop interface, with touch-sized controls and a working SD-card document picker. Every OSCAR 2.1.1 feature is still available. A later edition with a native iPadOS-style shell (Today cards, Night/Trends charts, and a System / Light / Dark appearance setting) is on the `main` branch and the `v2.1.1-ipados-native` release.
+This repository is the **classic iPadOS port**: the familiar OSCAR desktop interface, with touch-sized controls and a working SD-card document picker. Every OSCAR 2.1.1 feature is still available.
 
 ## Modification notice (GNU GPL v3 §5)
 
@@ -53,17 +53,13 @@ This branch keeps OSCAR's classic desktop layout and adds what iPadOS needs to r
 
 It is the desktop interface, scaled for touch, not a redesigned tablet app. Landscape on an 11-inch or 13-inch iPad is the most comfortable layout; a keyboard or trackpad helps with small controls.
 
-## Screenshots and design mockups
+## Screenshots
 
-The first image is a **screenshot from a Linux desktop test build** of this classic iPadOS port (`CONFIG+=oscar_mobile_sim`, 1366×1024), with an empty example profile and no therapy data. It shows the Welcome screen, not a capture from an iPad.
-
-The Today images below are **design mockups** of the native iPadOS edition on the `main` branch, with made-up example data, so you can compare the two looks. They are not screenshots of a running build. See `main` / `v2.1.1-ipados-native` for the full set of native mockups.
+This is a **screenshot from a Linux desktop test build** of the classic iPadOS port (`CONFIG+=oscar_mobile_sim`, 1366×1024), with an empty example profile and no therapy data. It shows the Welcome screen, not a capture from an iPad.
 
 | | |
 | --- | --- |
 | Classic UI (desktop test screenshot) | ![Classic Welcome screen](docs/screenshots/classic-welcome-desktop.png) |
-| Native UI Today, light (design mockup) | ![Today, light](docs/screenshots/today-light.png) |
-| Native UI Today, dark (design mockup) | ![Today, dark](docs/screenshots/today-dark.png) |
 
 ## Licence
 
@@ -77,7 +73,7 @@ Redistributors of derivatives of SleepyHead / OSCAR are also asked, in the origi
 
 - **OSCAR** is copyright (c) 2019–2026 The OSCAR Team.
 - OSCAR is a derivative of **SleepyHead**, written by Mark Watkins (Jedimark), copyright (c) 2011–2018.
-- The unofficial iPadOS port and the native iPadOS-style UI redesign were made by **Grok Bot**, an AI assistant. This is not an official OSCAR release.
+- The unofficial iPadOS port was made by **Grok Bot**, an AI assistant. This is not an official OSCAR release.
 
 ## Requirements and build
 
@@ -101,7 +97,6 @@ There are two ways to get the source onto a Mac.
 ```sh
 git clone https://github.com/JYinLaw/OSCAR-iPadOS.git
 cd OSCAR-iPadOS
-git checkout classic-ui
 cd Building/iOS
 chmod +x build-ipados.sh
 ./build-ipados.sh
@@ -121,7 +116,7 @@ The script checks Xcode, installs Qt 6.10.3 for iOS with `aqtinstall` into `~/Qt
 
 This classic route has been confirmed to build on a Mac (macOS 15.6, Xcode 26.3, Qt 6.10.3). The script remaps local paths such as your home directory out of the binary and strips debug symbols, then warns if your username is still present. Do not publish an `.ipa` if that warning appears.
 
-The Source code zip attached to the `v2.1.1-ipados-classic` tag was published before this path-stripping fix. To rebuild a shareable binary, use the `classic-ui` branch (or copy `Building/iOS/build-ipados.sh` from it), not only the tagged zip.
+The Source code zip attached to the `v2.1.1-ipados-classic` tag was published before this path-stripping fix. To rebuild a shareable binary, use the `main` branch (or copy `Building/iOS/build-ipados.sh` from it), not only the tagged zip.
 
 If the build fails, the log is `build-ipados/xcodebuild.log` (next to the generated Xcode project, under the source tree). Search it for `error:`.
 
@@ -139,9 +134,7 @@ With a free Apple ID the app stops opening after **7 days**. Re-sign it with the
 
 ## Known issues
 
-These are the issues we know about today. They apply to **both** the classic and native builds unless a line says otherwise. Please treat this list as incomplete: the port is experimental and not fully tested.
-
-### Both builds
+These are the issues we know about today. Please treat this list as incomplete: the port is experimental and not fully tested.
 
 - No live oximeter download over USB serial (CMS50 and similar). Importing oximeter **files** works. Viatom / Wellue Bluetooth download is not part of OSCAR 2.1.1.
 - The app cannot restart itself. After some settings (language, compress database, switching database) it will ask you to quit and reopen OSCAR.
@@ -154,25 +147,6 @@ These are the issues we know about today. They apply to **both** the classic and
 - Tooltips that need mouse hover only show with a trackpad.
 - Update checks are off (they would download desktop installers).
 - Landscape on an 11-inch or 13-inch iPad is the most comfortable layout. A keyboard or trackpad still helps for graph tooltips and some dense dialogs.
-
-### Native build only (`main` / `v2.1.1-ipados-native`)
-
-- The shell approximates iPadOS 27 (translucent panels, system font, Health-style cards). Apple's real Liquid Glass is not a Qt primitive, so the live UI will not match the design mockups perfectly, especially while scrolling.
-- Sidebar icons are coloured glyph tiles, not Apple's SF Symbols.
-- Journal, bookmarks, daily search and some other dense Daily tools open in the original layout, from **More → Show classic OSCAR** (use **Back to iPad UI** to return).
-- First run and the profile selector still use the original widgets. The new shell appears once a profile is open.
-- Some dialogs (Import, Preferences, Print and similar) may appear oddly, because they are still the original widget windows shown as sheets.
-- Switching between the new shell and **Show classic OSCAR** may need a refresh before the view looks right.
-- Switching System / Light / Dark may need a redraw before some graph layers catch up.
-- Portrait and compact layouts are less polished than landscape on a wide iPad. Below about 900 px wide, a floating tab bar replaces the sidebar.
-- An early native-UI build failed to load its new interface (`Label is not a type`); this is fixed in the `v2.1.1-ipados-native` release.
-
-### Classic build only (`classic-ui` / `v2.1.1-ipados-classic`)
-
 - This is the desktop interface, scaled for touch, not a redesigned tablet app. Small controls (date pickers, splitters, graph pin icons) can be fiddly by finger.
 
 See [Building/iOS/BUILD-MAC.md](Building/iOS/BUILD-MAC.md) for import tips, LiveContainer notes, and how to bring an existing desktop OSCAR data folder across.
-
-## Other branch
-
-Want the native iPadOS-style interface instead of this classic layout? Use the `main` branch or the `v2.1.1-ipados-native` tag. It is the same port and the same data format, with a Health-style shell on top. Keep the same Bundle ID if you switch, so your data carries over.

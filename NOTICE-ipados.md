@@ -7,7 +7,7 @@ These iPadOS builds are experimental and not fully tested. They are offered only
 **This is a modified version of OSCAR 2.1.1.**
 
 - **Modified:** November 2026
-- **Nature of the modification:** an unofficial port of OSCAR to iPadOS. The port adds mobile data-folder and SD-card import helpers, a Mac/iOS build script, iPadOS bundle metadata, and (on the `main` branch) a native iPadOS-style user interface. The list of changes is in [CHANGES-ipados.md](CHANGES-ipados.md).
+- **Nature of the modification:** an unofficial port of OSCAR to iPadOS. The port adds mobile data-folder and SD-card import helpers, a Mac/iOS build script, and iPadOS bundle metadata. The list of changes is in [CHANGES-ipados.md](CHANGES-ipados.md).
 - **Original work:** OSCAR 2.1.1 (Open Source CPAP Analysis Reporter)
 - **Upstream project:** <https://www.sleepfiles.com/OSCAR/>
 - **Upstream source repository:** <https://gitlab.com/Seeker4/OSCAR-code>
