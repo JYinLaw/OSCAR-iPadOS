@@ -94,15 +94,34 @@ You do not need a paid Apple Developer Program membership, a signing certificate
 
 Full step-by-step instructions, including how to install Xcode and optional Qt paths, are in [Building/iOS/BUILD-MAC.md](Building/iOS/BUILD-MAC.md).
 
-From a clone of this repository, on the Mac:
+There are two ways to get the source onto a Mac.
+
+**From a git clone:**
 
 ```sh
+git clone https://github.com/JYinLaw/OSCAR-iPadOS.git
+cd OSCAR-iPadOS
 git checkout classic-ui
 cd Building/iOS
+chmod +x build-ipados.sh
 ./build-ipados.sh
 ```
 
+**From a GitHub release Source code zip** (for example the zip named `OSCAR-iPadOS-2.1.1-ipados-classic` under the [classic release](https://github.com/JYinLaw/OSCAR-iPadOS/releases/tag/v2.1.1-ipados-classic)): unzip it, then:
+
+```sh
+cd ~/Downloads/OSCAR-iPadOS-2.1.1-ipados-classic/Building/iOS
+chmod +x build-ipados.sh
+./build-ipados.sh
+```
+
+Skip `git checkout` when you use the zip: that download is already the classic tree. Use the actual folder name if yours is different.
+
 The script checks Xcode, installs Qt 6.10.3 for iOS with `aqtinstall` into `~/Qt-oscar` if needed (about 3 GB), builds for arm64 Release, and writes `~/Desktop/OSCAR-2.1.1-iPadOS.ipa`. The first run also needs around 15 GB free for Xcode and the iOS platform.
+
+This classic route has been confirmed to build on a Mac (macOS 15.6, Xcode 26.3, Qt 6.10.3). The script remaps local paths such as your home directory out of the binary and strips debug symbols, then warns if your username is still present. Do not publish an `.ipa` if that warning appears.
+
+The Source code zip attached to the `v2.1.1-ipados-classic` tag was published before this path-stripping fix. To rebuild a shareable binary, use the `classic-ui` branch (or copy `Building/iOS/build-ipados.sh` from it), not only the tagged zip.
 
 If the build fails, the log is `build-ipados/xcodebuild.log` (next to the generated Xcode project, under the source tree). Search it for `error:`.
 

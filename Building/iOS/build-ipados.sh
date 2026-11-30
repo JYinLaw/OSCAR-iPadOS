@@ -128,6 +128,19 @@ fi
 [ -x "$QMAKE" ] || die "qmake not found at $QMAKE"
 echo "Using $QMAKE ($("$QMAKE" -query QT_VERSION))"
 
+
+# Keep the Mac home directory and username out of the binary (__FILE__, debug info).
+# Passed to xcodebuild only (with $(inherited) so qmake's own flags stay); the iOS
+# qmake wrapper re-splits arguments, so flags with spaces cannot go through qmake.
+SRC_ROOT_ABS="$(cd "$SRC_ROOT" && pwd)"
+PREFIX_MAP_FLAGS="-ffile-prefix-map=${SRC_ROOT_ABS}=. -fdebug-prefix-map=${SRC_ROOT_ABS}=."
+if [ -n "${BUILD_DIR:-}" ]; then
+    BUILD_DIR_ABS="$(mkdir -p "$BUILD_DIR" && cd "$BUILD_DIR" && pwd)"
+    PREFIX_MAP_FLAGS="$PREFIX_MAP_FLAGS -ffile-prefix-map=${BUILD_DIR_ABS}=./build-ipados -fdebug-prefix-map=${BUILD_DIR_ABS}=./build-ipados"
+fi
+if [ -n "${HOME:-}" ]; then
+    PREFIX_MAP_FLAGS="$PREFIX_MAP_FLAGS -ffile-prefix-map=${HOME}=/src -fdebug-prefix-map=${HOME}=/src"
+fi
 #-----------------------------------------------------------------------------
 step "Generating the Xcode project in $BUILD_DIR"
 #-----------------------------------------------------------------------------
@@ -156,6 +169,15 @@ xcodebuild \
     ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
     ENABLE_USER_SCRIPT_SANDBOXING=NO \
+    DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+    STRIP_INSTALLED_PRODUCT=YES \
+    DEPLOYMENT_POSTPROCESSING=YES \
+    COPY_PHASE_STRIP=YES \
+    STRIP_STYLE=all \
+    OTHER_CFLAGS='$(inherited) '"$PREFIX_MAP_FLAGS" \
+    OTHER_CPLUSPLUSFLAGS='$(inherited) '"$PREFIX_MAP_FLAGS" \
+    OTHER_OBJCFLAGS='$(inherited) '"$PREFIX_MAP_FLAGS" \
+    OTHER_OBJCPLUSPLUSFLAGS='$(inherited) '"$PREFIX_MAP_FLAGS" \
     SYMROOT="$BUILD_DIR/xcbuild" \
     build 2>&1 | tee "$BUILD_DIR/xcodebuild.log" | grep -E "error:|warning: .*deprecated.*|\*\* BUILD" || true
 grep -q "\*\* BUILD SUCCEEDED \*\*" "$BUILD_DIR/xcodebuild.log" \
@@ -166,6 +188,44 @@ APP="$(find "$BUILD_DIR" -type d -name "OSCAR.app" -path "*iphoneos*" | head -1)
 echo "App: $APP"
 lipo -info "$APP/OSCAR" || true
 [ -d "$APP/Html" ] && [ -d "$APP/Translations" ] || echo "Warning: Html/Translations folders missing from the app bundle."
+
+
+#-----------------------------------------------------------------------------
+step "Stripping debug symbols and checking the binary for local paths"
+#-----------------------------------------------------------------------------
+BIN="$APP/OSCAR"
+if command -v xcrun >/dev/null 2>&1; then
+    xcrun strip -S -x "$BIN" 2>/dev/null || true
+elif command -v strip >/dev/null 2>&1; then
+    strip -S -x "$BIN" 2>/dev/null || true
+fi
+# Bundled Mach-O dylibs / frameworks, if any
+while IFS= read -r f; do
+    [ "$f" = "$BIN" ] && continue
+    file "$f" 2>/dev/null | grep -q 'Mach-O' || continue
+    if command -v xcrun >/dev/null 2>&1; then
+        xcrun strip -S -x "$f" 2>/dev/null || true
+    elif command -v strip >/dev/null 2>&1; then
+        strip -S -x "$f" 2>/dev/null || true
+    fi
+done < <(find "$APP" -type f \( -name '*.dylib' -o -perm -111 \))
+
+leaked=0
+if [ -n "${HOME:-}" ] && strings -a "$BIN" 2>/dev/null | grep -F -q "$HOME"; then
+    echo "WARNING: $BIN still contains your home path ($HOME)."
+    leaked=1
+fi
+if [ -n "${USER:-}" ] && strings -a "$BIN" 2>/dev/null | grep -F -q "/Users/$USER"; then
+    echo "WARNING: $BIN still contains your username in a path (/Users/$USER)."
+    leaked=1
+fi
+if [ "$leaked" -eq 1 ]; then
+    echo "This .ipa is fine to sideload on your own device, but do not publish it:"
+    echo "someone could read your Mac username from the binary. Rebuild with this"
+    echo "script (it remaps those paths) and check this warning is gone."
+else
+    echo "Path check: no \$HOME or /Users/\$USER strings found in the app binary."
+fi
 
 #-----------------------------------------------------------------------------
 step "Packaging the IPA"
