@@ -208,12 +208,25 @@ or put it in iCloud Drive, then move it in the Files app). Reopen OSCAR.
 the Files app (On My iPad > OSCAR). CSV export opens the share sheet (Numbers, Excel,
 AirDrop, Save to Files).
 
-**Compare tab:** next to Statistics. Pick a preset (for example "Last 7 nights vs the
-7 before", "This month vs last month" or "Before vs after the latest settings change") or
-set your own From/To dates for A and B; the two ranges can be different lengths. Tap a
-measure to chart it night by night. **Export PDF** (or its arrow for HTML / CSV) saves the
-report to **On My iPad > OSCAR > Reports** and opens the share sheet. The figures are
-calculated on the iPad from your imported data and are not medical advice.
+**Compare tab:** next to Statistics. This is not medical advice.
+
+1. Open the **Compare** tab.
+2. Pick a preset (last 7/14/30/90 nights vs the ones before, this month vs last month,
+   a year earlier, or before vs after the latest settings change), or set your own A and B
+   From/To dates. The two periods can be any length.
+3. Use the ⇄ button to swap A and B if you need to, then tap **Compare**.
+4. Read the period cards and headline tiles: green means better, red worse, grey little
+   or no change, blue changed (for example pressure).
+5. The **All measures** table shows A vs B: per-night hours-weighted average, median,
+   change and a small trend line. Tap a row (or pick a measure) for the night-by-night
+   chart; touch a bar for that night's date and value; dots mark missing nights.
+6. Check any warnings or notes. Export as PDF, HTML or CSV; the file is saved to
+   **On My iPad > OSCAR > Reports** and offered in the share sheet. **File > Print**
+   on this tab also makes a PDF.
+
+Tip: choose fair periods when you can, such as the nights before a settings change
+versus the nights after it. Unequal lengths are allowed; the table uses per-night
+averages, not totals.
 
 **Restart prompts:** a few settings (language, compress database, switching database)
 need OSCAR to restart. iPadOS does not let apps relaunch themselves, so OSCAR closes and

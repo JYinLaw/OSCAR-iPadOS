@@ -12,7 +12,7 @@
 
 OSCAR is the Open Source CPAP Analysis Reporter: desktop software for reviewing data from CPAP and related machines used in the treatment of sleep apnea. This repository keeps the full upstream git history and adds the iPadOS port on top of the official `v2.1.1` release (commit `4f146246`).
 
-This repository is the **classic iPadOS port**: the familiar OSCAR desktop interface, with touch-sized controls and a working SD-card document picker. Every OSCAR 2.1.1 feature is still available.
+This repository is the **classic iPadOS port**: the familiar OSCAR desktop interface, with touch-sized controls and a working SD-card document picker. Every OSCAR 2.1.1 feature is still available. This branch also adds a **Compare** tab, next to Statistics, for comparing two periods of therapy data. See [How to use Compare](#how-to-use-compare).
 
 ## Modification notice (GNU GPL v3 §5)
 
@@ -65,7 +65,24 @@ This is a **screenshot from a Linux desktop test build** of the classic iPadOS p
 | Compare tab, dark (desktop test build, **example data**) | ![Compare tab, dark](docs/screenshots/classic-compare-dark.png) |
 | Compare tab, full page (desktop test build, **example data**) | ![Compare tab, full page](docs/screenshots/classic-compare-full-light.png) |
 
-The Compare screenshots use made-up example figures (the yellow banner says so), not a real therapy record.
+The Compare screenshots use made-up example figures (the yellow banner on the screen says so), not a real therapy record.
+
+## How to use Compare
+
+The Compare tab sits next to Statistics. It compares two date ranges of any length (they do not need to match) and shows hours-weighted per-night averages and medians for usage, compliance, AHI and each event index, flow limitation, leak, pressure, respiratory rate, tidal volume, minute ventilation and oximetry (when you have it). The figures are calculated on the device from data you have already imported. **This is not medical advice** and should not be used to make therapy decisions.
+
+1. Open the **Compare** tab.
+2. Pick a preset (last 7, 14, 30 or 90 nights versus the same number of nights before that; this month versus last month; the same dates a year earlier; or before versus after your latest settings change), or set your own **A** and **B** From and To dates. The two periods can be any length.
+3. Use the **⇄** button if you want to swap A and B.
+4. Tap **Compare**.
+5. Read the period cards (night counts and coverage) and the headline tiles. Colour means: **green** better, **red** worse, **grey** little or no change, **blue** changed (for measures that are not simply better or worse, such as pressure).
+6. Use the **All measures** table for the full list. Each row shows period A versus period B: the per-night hours-weighted average, the median, the change, and a small trend line.
+7. Tap a table row, or pick a measure, to show the **night-by-night** chart. Touch a bar to see that night's date and value. Dots mark nights with no data.
+8. Check any warnings (for example if one side has few nights) and the notes under the results.
+9. Export as **PDF**, **HTML** or **CSV**. The file is saved to **On My iPad › OSCAR › Reports** and offered in the share sheet. **File › Print** on this tab also makes a PDF.
+
+**Tip:** choose fair periods when you can, so the comparison is easier to read. A good example is the nights before a settings change versus the nights after it, or two stretches with a similar number of nights. Unequal lengths are allowed; the table uses per-night averages, not totals, so a longer period does not automatically look "higher".
+
 
 ## Licence
 
@@ -108,21 +125,19 @@ chmod +x build-ipados.sh
 ./build-ipados.sh
 ```
 
-**From a GitHub release Source code zip** (for example the zip named `OSCAR-iPadOS-2.1.1-ipados-classic` under the [classic release](https://github.com/JYinLaw/OSCAR-iPadOS/releases/tag/v2.1.1-ipados-classic)): unzip it, then:
+**From a GitHub release Source code zip** (for example the zip named `OSCAR-iPadOS-2.1.1-ipados-classic-compare` under the [Compare release](https://github.com/JYinLaw/OSCAR-iPadOS/releases/tag/v2.1.1-ipados-classic-compare)): unzip it, then:
 
 ```sh
-cd ~/Downloads/OSCAR-iPadOS-2.1.1-ipados-classic/Building/iOS
+cd ~/Downloads/OSCAR-iPadOS-2.1.1-ipados-classic-compare/Building/iOS
 chmod +x build-ipados.sh
 ./build-ipados.sh
 ```
 
-Skip `git checkout` when you use the zip: that download is already the classic tree. Use the actual folder name if yours is different.
+Skip `git checkout` when you use the zip: that download is already this tree, including the Compare tab. Use the actual folder name if yours is different. The earlier [classic release](https://github.com/JYinLaw/OSCAR-iPadOS/releases/tag/v2.1.1-ipados-classic) is the same port without the Compare tab.
 
 The script checks Xcode, installs Qt 6.10.3 for iOS with `aqtinstall` into `~/Qt-oscar` if needed (about 3 GB), builds for arm64 Release, and writes `~/Desktop/OSCAR-2.1.1-iPadOS.ipa`. The first run also needs around 15 GB free for Xcode and the iOS platform.
 
 This classic route has been confirmed to build on a Mac (macOS 15.6, Xcode 26.3, Qt 6.10.3). The script remaps local paths such as your home directory out of the binary and strips debug symbols, then warns if your username is still present. Do not publish an `.ipa` if that warning appears.
-
-The Source code zip attached to the `v2.1.1-ipados-classic` tag was published before this path-stripping fix. To rebuild a shareable binary, use the `main` branch (or copy `Building/iOS/build-ipados.sh` from it), not only the tagged zip.
 
 If the build fails, the log is `build-ipados/xcodebuild.log` (next to the generated Xcode project, under the source tree). Search it for `error:`.
 
